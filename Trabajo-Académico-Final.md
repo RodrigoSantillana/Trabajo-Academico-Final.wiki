@@ -3,7 +3,7 @@
 **Maestría en Inteligencia Artificial Aplicada · Herramientas para Inteligencia Artificial · Trabajo final
 Autores:** Rodrigo Santillana y Wilbert Zevallos
 
-
+\---
 
 ## 1\. Introducción
 
