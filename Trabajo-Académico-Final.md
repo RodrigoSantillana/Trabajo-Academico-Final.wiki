@@ -46,7 +46,7 @@ Además de describir la satisfacción, queríamos dejar una base unida y limpia 
 
 **Bases de datos relacionales, SQL, SQLite y sqlite3.** En una base de datos relacional la información se guarda en tablas. Cada tabla tiene una llave primaria, que identifica cada fila sin repetirse, y puede tener llaves foráneas, que apuntan a la llave primaria de otra tabla e impiden que quede un registro sin su par. Con SQL se crean las tablas (`CREATE TABLE`), se cargan los datos (`INSERT`) y se consultan (`SELECT`, `JOIN`, `WHERE`, `GROUP BY`). SQLite guarda toda la base en un solo archivo y no necesita servidor (SQLite, s. f.), lo que nos permitió subirla al repositorio y usarla en Colab sin configurar nada. El módulo `sqlite3`, que viene con Python, conecta el notebook con ese archivo (Python Software Foundation, s. f.-b).
 
-**Matplotlib.** Librería para gráficos estáticos: histogramas, barras, cajas, dispersión y mapas de calor (Hunter, 2007). La usamos para seis gráficos y los guardamos como imágenes PNG para ponerlos en esta wiki.
+**Matplotlib.** Librería para gráficos estáticos: histogramas, barras simples, agrupadas y apiladas, dispersión y mapas de calor (Hunter, 2007). La usamos para seis gráficos y los guardamos como imágenes PNG para ponerlos en esta wiki.
 
 **Bokeh.** Librería para gráficos interactivos que se ven en el navegador o en el notebook (Bokeh Development Team, s. f.). Toma los datos de un `ColumnDataSource` y, al pasar el cursor sobre el gráfico, puede mostrar más información (*tooltips*). La usamos para dos gráficos de barras en los que queríamos ver el valor exacto y cuántos estudiantes hay detrás de cada barra.
 
@@ -77,14 +77,14 @@ Tiene 8 756 filas, una por estudiante, y 15 columnas. Son las respuestas de la e
 | `tutoria` | float64 | Tutoría y asesoría | 2 | 0 |
 | `comedor` | float64 | Comedor universitario | 3 | 0 |
 | `practicas_preprofesionales` | float64 | Prácticas preprofesionales | 2 | 6 890 |
-| `realiza_practicas` | str | Si el estudiante está haciendo prácticas (`Si`: 1 866; `No`: 6 890) | - | 0 |
+| `realiza_practicas` | str | Si el estudiante está haciendo prácticas (`Si` / `No`) | - | 0 |
 | `considero_desertar` | str | Si alguna vez pensó en dejar la carrera (`Si`: 1 114; `No`: 3 898) | - | 3 744 |
 
 Cada dimensión es el promedio, de 1 a 5, de las preguntas que la forman, y 5 es la mayor satisfacción. Entre las doce suman las 76 preguntas de la encuesta original.
 
 **Datos faltantes.** No rellenamos ningún vacío. Cada uno tiene una razón, y poner un valor inventado cambiaría lo que mide la columna:
 
-- `practicas_preprofesionales`: solo la califican los 1 866 estudiantes que hacen prácticas. Los 6 890 vacíos son exactamente los que tienen `realiza_practicas = "No"`, y por eso esta dimensión no entra en la satisfacción global.
+- `practicas_preprofesionales`: solo la califican los estudiantes que hacen prácticas (1 866 tienen calificación y 6 890 están vacíos). Por eso esta dimensión no entra en la satisfacción global.
 - `procesos_academicos`: 342 estudiantes marcaron "No utilizó" en todos los trámites, así que no tienen calificación.
 - `considero_desertar`: 3 744 estudiantes (42,8 %) no respondieron. Los porcentajes de deserción los calculamos sobre los 5 012 que sí respondieron, y así lo indicamos en cada resultado.
 
@@ -110,16 +110,16 @@ Estas cinco áreas reemplazan a los 34 programas de estudio de la encuesta origi
 
 **Tabla `estudiante`** (8 756 filas)
 
-| Atributo | Tipo SQL | Restricciones | Valores y frecuencias |
+| Atributo | Tipo SQL | Restricciones | Valores |
 |---|---|---|---|
 | `id_encuestado` | INTEGER | PRIMARY KEY | 1 a 8 756 |
-| `sexo` | TEXT | NOT NULL, CHECK | Mujer 4 892; Hombre 3 864 |
-| `rango_edad` | TEXT | NOT NULL, CHECK | 18 o menos 1 915; 19 a 21 3 756; 22 a 24 1 949; 25 o más 1 070; No especificado 66 |
-| `etapa_carrera` | TEXT | NOT NULL, CHECK | Inicial (semestres I a IV) 3 949; Intermedia (V a VIII) 2 989; Final (IX en adelante) 1 778; No especificado 40 |
-| `es_foraneo` | TEXT | NOT NULL, CHECK | Si 2 702; No 6 054 (si viene de otra ciudad) |
-| `id_area` | INTEGER | NOT NULL, FOREIGN KEY | Ingenierías y Arquitectura 2 796; Ciencias de la Salud 2 623; Ciencias Sociales y Humanidades 1 927; Ciencias Biológicas y Agrarias 838; Ciencias Económicas y Empresariales 572 |
+| `sexo` | TEXT | NOT NULL, CHECK | Mujer; Hombre |
+| `rango_edad` | TEXT | NOT NULL, CHECK | 18 o menos; 19 a 21; 22 a 24; 25 o más; No especificado |
+| `etapa_carrera` | TEXT | NOT NULL, CHECK | Inicial (semestres I a IV); Intermedia (V a VIII); Final (IX en adelante); No especificado |
+| `es_foraneo` | TEXT | NOT NULL, CHECK | Si; No (si viene de otra ciudad) |
+| `id_area` | INTEGER | NOT NULL, FOREIGN KEY | 1 a 5. Estudiantes por área: Ingenierías y Arquitectura 2 796; Ciencias de la Salud 2 623; Ciencias Sociales y Humanidades 1 927; Ciencias Biológicas y Agrarias 838; Ciencias Económicas y Empresariales 572 |
 
-El valor `No especificado` (66 edades y 40 etapas) viene de la anonimización del paso 4.0; no es un error de carga. Los `CHECK` no dejan ingresar valores fuera de esas listas, y el índice `idx_estudiante_area` hace más rápidas las consultas que unen las dos tablas.
+El valor `No especificado` en la edad y la etapa viene de la anonimización del paso 4.0; no es un error de carga. Los `CHECK` no dejan ingresar valores fuera de esas listas, y el índice `idx_estudiante_area` hace más rápidas las consultas que unen las dos tablas.
 
 ### 3.3 Dataset final: `data/dataset_final.csv`
 
@@ -150,7 +150,7 @@ Antes de publicar los datos los anonimizamos con un script aparte. Ese script no
 - Cambiamos el identificador del formulario por un número al azar.
 - Aplicamos k-anonimato con k = 5 (Sweeney, 2002) sobre cinco datos: área, sexo, rango de edad, etapa y procedencia. Donde un grupo tenía menos de 5 estudiantes borramos el rango de edad o la etapa (`No especificado`), y retiramos 19 respuestas que aun así quedaban en grupos pequeños. También quitamos 3 envíos duplicados (8 778 − 22 = 8 756).
 
-Así salieron los tres archivos de entrada. En la base publicada revisamos que las 194 combinaciones de esos cinco datos tienen 5 estudiantes o más. El k-anonimato protege solo frente a esos cinco datos; si se cruzan con otras columnas del CSV ya no se cumple, así que no debe leerse como una garantía total de anonimato.
+Así salieron los tres archivos de entrada. El k-anonimato protege solo frente a esos cinco datos; si se cruzan con otras columnas del CSV ya no se cumple, así que no debe leerse como una garantía total de anonimato.
 
 ### Pasos del notebook `satisfaccion_estudiantil.ipynb`
 
@@ -193,7 +193,7 @@ datos["nivel_satisfaccion"] = datos.apply(calcular_nivel, axis=1)
 
 **Paso 7. Dataset final.** Guardamos la tabla unida en `data/dataset_final.csv` (8 756 × 22) con `to_csv`.
 
-**Paso 8. Gráficos con Matplotlib.** Hicimos seis gráficos y los guardamos como PNG en `img/` con `savefig`.
+**Paso 8. Gráficos con Matplotlib.** Hicimos seis gráficos y los guardamos como PNG en `img/` con `savefig`. Para el gráfico por etapa calculamos antes, con `pd.crosstab`, el porcentaje de estudiantes de cada nivel de satisfacción en cada etapa.
 
 **Paso 9. Gráficos con Bokeh.** Hicimos dos gráficos de barras interactivos con *tooltips*. Para cada uno armamos primero una tabla resumen y la pasamos a un `ColumnDataSource`.
 
@@ -201,77 +201,77 @@ datos["nivel_satisfaccion"] = datos.apply(calcular_nivel, axis=1)
 
 ### 4.1. Descripción de las visualizaciones generadas
 
-Los gráficos de Matplotlib son imágenes estáticas. Los de Bokeh y PyGWalker son interactivos: aquí van capturas, y para usarlos hay que ejecutar el notebook.
+Los gráficos de Matplotlib son imágenes estáticas. Los de Bokeh y PyGWalker son interactivos: aquí van capturas, y para ver los valores exactos hay que ejecutar el notebook y pasar el cursor sobre el gráfico.
 
-**1. Histograma de la satisfacción global (Matplotlib).** Cada barra cuenta cuántos estudiantes tienen una satisfacción global dentro de un tramo de 0,2 puntos. El promedio es 3,83 y la barra regular más alta está entre 3,8 y 4,0 (1 010 estudiantes). La última barra, entre 4,8 y 5, es la más alta de todas, con 1 097 estudiantes (12,5 %): de ellos, 469 tienen exactamente 5, es decir, pusieron 5 en todo lo que respondieron, y los otros 628 están entre 4,81 y 4,99.
+**1. Histograma de la satisfacción global (Matplotlib).** Cada barra cuenta cuántos estudiantes tienen una satisfacción global dentro de un tramo de 0,2 puntos. El promedio es 3,83 y la mediana 3,88. La mayoría está entre 3 y 5, y la última barra, la de 4,8 a 5, es la más alta del gráfico.
 
-En la práctica hay dos grupos: la mayoría, que califica alrededor de 4, y un grupo muy satisfecho que pone casi el máximo en todo. Al otro lado, 1 163 estudiantes están por debajo de 3 y 171 por debajo de 2. El promedio de 3,83 junta a todos estos grupos, por eso conviene mirar también cuántos están en cada extremo.
+Esa última barra muestra que hay un grupo grande de estudiantes que califica casi todo con el máximo. Al otro lado, 1 163 estudiantes (13,3 %) tienen satisfacción baja, por debajo de 3, y una cuarta parte del total está por debajo de 3,34. El promedio de 3,83 junta a estos grupos tan distintos, por eso no basta con mirarlo solo.
 
 ![Histograma de la satisfacción global](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/01_histograma_satisfaccion.png)
 
 **2. Promedio por dimensión (Matplotlib).** Ordena las 11 dimensiones de menor a mayor promedio. Arriba están el plan de estudios (3,97), los docentes (3,95), la evaluación del aprendizaje y la tutoría (3,91). Abajo están los procesos académicos (3,54), el comedor (3,58) y el bienestar universitario (3,73).
 
-Lo que más valoran los estudiantes es lo académico: qué se enseña, quién enseña y cómo se evalúa. Lo que menos valoran son los servicios de apoyo, sobre todo los trámites y el comedor. Entre la primera y la última dimensión hay 0,43 puntos. Las dimensiones del medio (de 3,86 a 3,91) están casi empatadas, así que su orden exacto no dice mucho; lo que sí se distingue con claridad son los dos extremos.
+Lo que más valoran los estudiantes es lo académico: qué se enseña, quién enseña y cómo se evalúa. Lo que menos valoran son los servicios, sobre todo los trámites y el comedor. Estas dos dimensiones, además de tener los promedios más bajos, son las que tienen las opiniones más repartidas (desviación estándar de 1,05 y 1,07 en el resumen con `describe`): hay estudiantes muy conformes y otros muy disconformes. Las dimensiones del medio, de 3,86 a 3,91, están casi empatadas, así que su orden exacto dice poco.
 
 ![Promedio por dimensión](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/02_promedio_por_dimension.png)
 
 **3. Mapa de calor por área y dimensión (Matplotlib).** Cada casilla es el promedio de una dimensión en un área, y el azul más oscuro indica mayor satisfacción. El valor más alto es 4,02 (plan de estudios y tutoría en Ciencias Económicas y Empresariales) y el más bajo, 3,42 (procesos académicos en Ciencias Biológicas y Agrarias).
 
-Leído por columnas, procesos académicos, comedor y bienestar son las más claras en las cinco áreas: el problema de los servicios es de toda la universidad y no de un área. Leído por filas, Ciencias Biológicas y Agrarias tiene el promedio más bajo en 10 de las 11 dimensiones. Además, en lo académico las áreas se parecen mucho (en plan de estudios se diferencian solo 0,12 puntos), mientras que en servicios se separan más (en procesos académicos, 0,32).
+Leído por columnas, procesos académicos, comedor y bienestar son las más claras en las cinco áreas: el problema de los servicios es de toda la universidad y no de un área. Leído por filas, Ciencias Biológicas y Agrarias tiene el promedio más bajo en 10 de las 11 dimensiones, y Ciencias Económicas y Empresariales el más alto en todas. También se ve que en lo académico las áreas se parecen mucho (en plan de estudios van de 3,90 a 4,02), mientras que en los servicios se separan más (en procesos académicos van de 3,42 a 3,75).
 
 ![Mapa de calor por área y dimensión](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/03_mapa_calor_area_dimension.png)
 
-**4. Diagrama de cajas por etapa de la carrera (Matplotlib).** Cada caja muestra dónde está la mitad central de los estudiantes de esa etapa; la línea naranja es la mediana y los puntos sueltos son casos muy bajos. La mediana baja de 3,94 en la etapa inicial a 3,83 en la intermedia y 3,79 en la final.
+**4. Nivel de satisfacción según la etapa de la carrera (Matplotlib).** Cada barra es una etapa llevada al 100 % y está dividida en los tres niveles: baja (naranja), media (gris) y alta (azul). Tienen satisfacción baja el 10,0 % de los estudiantes de la etapa inicial, el 15,2 % de la intermedia y el 17,0 % de la final; satisfacción alta, el 46,2 %, el 40,1 % y el 39,2 %.
 
-Lo más claro no está en la mediana sino en la parte baja de la caja. El borde superior casi no se mueve (de 4,43 a 4,29), pero el inferior baja de 3,46 a 3,17, y el porcentaje de estudiantes con satisfacción menor a 3 pasa de 10,0 % en la etapa inicial a 15,2 % en la intermedia y 17,0 % en la final. No es que todos estén menos satisfechos: lo que crece es el grupo de insatisfechos. Como la encuesta es de un solo semestre, se comparan estudiantes distintos en cada etapa.
+La parte gris casi no cambia: alrededor del 44 % en las tres etapas. Lo que cambia son los extremos. En la etapa inicial uno de cada diez estudiantes está insatisfecho y en la final casi uno de cada seis, mientras que los muy satisfechos bajan siete puntos. El cambio más grande ocurre entre la etapa inicial y la intermedia, el mismo momento en que sube la intención de desertar (gráfico 8). Como la encuesta es de un solo semestre, se comparan estudiantes distintos en cada etapa y no a los mismos estudiantes a lo largo de la carrera.
 
-![Diagrama de cajas por etapa](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/04_cajas_etapa_carrera.png)
+![Nivel de satisfacción según la etapa](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/04_niveles_etapa_carrera.png)
 
-**5. Satisfacción según intención de desertar (Matplotlib).** Compara, dimensión por dimensión, a los 3 898 estudiantes que no pensaron en dejar la carrera (azul) con los 1 114 que sí lo pensaron (naranja). En las 11 dimensiones la barra naranja es más corta, con diferencias que van de 0,38 puntos en infraestructura a 0,58 en procesos académicos.
+**5. Satisfacción según intención de desertar (Matplotlib).** Solo entran los 5 012 estudiantes que respondieron la pregunta sobre deserción, separados en dos grupos: 3 898 que no pensaron en dejar la carrera (azul) y 1 114 que sí lo pensaron (naranja). Para cada dimensión calculamos el promedio de cada grupo: sumamos las notas de esa dimensión de todos los estudiantes del grupo y dividimos entre el número de estudiantes. Cada barra lleva su promedio escrito, y las dimensiones están ordenadas de la diferencia más grande (arriba) a la más pequeña (abajo).
 
-El que pensó en desertar está menos conforme con todo, no con un solo aspecto. Las brechas más grandes están en procesos académicos (3,09 frente a 3,66) y tutoría (3,45 frente a 3,99), es decir, en la atención administrativa y en el acompañamiento al estudiante, y la más pequeña en infraestructura. Visto desde el otro lado, entre los estudiantes con satisfacción baja el 43,7 % pensó en desertar, frente al 13,4 % de los que tienen satisfacción alta. El gráfico muestra que ambas cosas van juntas, pero no cuál causa a cuál.
+En las 11 dimensiones la barra naranja es más corta, con diferencias que van de 0,38 puntos en infraestructura (3,94 frente a 3,56) a 0,58 en procesos académicos (3,66 frente a 3,09; la diferencia se calcula antes de redondear los promedios). El que pensó en desertar está menos conforme con todo, no con un solo aspecto. Las brechas más grandes están en procesos académicos y tutoría (3,99 frente a 3,45), es decir, en la atención administrativa y en el acompañamiento al estudiante. La más pequeña está en infraestructura; una posible lectura es que las aulas y los edificios son los mismos para todos, mientras que la atención y el acompañamiento dependen de la experiencia de cada estudiante. El gráfico muestra que la insatisfacción y la intención de desertar van juntas, pero no cuál causa a cuál.
 
 ![Satisfacción según intención de desertar](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/05_dimensiones_desercion.png)
 
-**6. Dispersión entre docentes y evaluación del aprendizaje (Matplotlib).** Cada punto es un estudiante: en el eje horizontal su nota a los docentes y en el vertical su nota a la evaluación del aprendizaje. Los puntos forman una franja en diagonal, la correlación es 0,87 y el 83 % de los estudiantes da a ambas dimensiones notas que no se diferencian en más de medio punto.
+**6. Dispersión entre docentes y evaluación del aprendizaje (Matplotlib).** Cada punto es un estudiante: en el eje horizontal su nota a los docentes y en el vertical su nota a la evaluación del aprendizaje. Los puntos forman una franja angosta en diagonal, y la correlación de Pearson entre las dos dimensiones es 0,87.
 
-Es el par de dimensiones más relacionado de toda la encuesta. Para el estudiante, el docente y la forma en que lo evalúa son prácticamente lo mismo: lo que vive en el aula. En cambio, el comedor es la dimensión que menos se relaciona con las académicas (0,52 con el plan de estudios): los servicios se califican por separado de la enseñanza.
+Cuanto más angosta es la franja, más fuerte es la relación, y aquí es muy fuerte: el estudiante que califica bien a sus docentes casi siempre califica bien la forma en que lo evalúan, y al revés. Para el estudiante las dos cosas son prácticamente lo mismo, lo que vive en el aula. Por eso conviene analizar estas dos dimensiones juntas y no como temas separados.
 
 ![Dispersión docentes y evaluación](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/06_dispersion_docentes_evaluacion.png)
 
 **7. Satisfacción global por área (Bokeh).** Una barra por área, ordenadas de mayor a menor; al pasar el cursor se ve el promedio y el número de estudiantes. Ciencias Económicas y Empresariales tiene 3,92 (572 estudiantes), Ingenierías y Arquitectura 3,87 (2 796), Ciencias de la Salud 3,83 (2 623), Ciencias Sociales y Humanidades 3,78 (1 927) y Ciencias Biológicas y Agrarias 3,73 (838).
 
-En una escala de 1 a 5 las barras se ven casi iguales, y es correcto: entre la primera y la última área hay solo 0,19 puntos, menos de la mitad de la distancia entre la mejor y la peor dimensión. Pesa más qué aspecto se evalúa que el área del estudiante. Aun así, Ciencias Biológicas y Agrarias tiene la mayor proporción de estudiantes con satisfacción baja (15,4 %, frente a 11,0 % en Ciencias Económicas y Empresariales).
+En la escala de 1 a 5 las barras se ven casi iguales, y es lo correcto: entre la primera y la última área hay 0,19 puntos, menos de la mitad de la distancia entre la mejor y la peor dimensión (0,43). Pesa más qué aspecto se evalúa que el área a la que pertenece el estudiante. El área con el promedio más alto es también la que tiene menos estudiantes, un dato que el *tooltip* ayuda a no perder de vista.
 
 ![Satisfacción global por área (Bokeh)](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/07_bokeh_satisfaccion_por_area.png)
 
 **8. Porcentaje que pensó en desertar, por etapa (Bokeh).** Muestra qué porcentaje de los que respondieron la pregunta pensó en dejar la carrera: 19,8 % en la etapa inicial (386 de 1 947), 23,7 % en la intermedia (422 de 1 780) y 23,6 % en la final (299 de 1 265).
 
-El aumento ocurre entre la etapa inicial (semestres I a IV) y la intermedia (V a VIII), y después se mantiene. Esto coincide con la caída de la satisfacción del gráfico 4. Hay que leerlo con cuidado porque la pregunta la respondió el 49 % de los estudiantes de la etapa inicial y el 71 % de la final; si los que no respondieron piensan distinto, los porcentajes cambiarían.
+El aumento ocurre entre la etapa inicial (semestres I a IV) y la intermedia (V a VIII), y después se mantiene. Coincide con lo que se ve en el gráfico 4: desde la etapa intermedia hay más estudiantes insatisfechos. Hay que leerlo con cuidado porque 3 744 estudiantes no respondieron esta pregunta; si ellos piensan distinto, los porcentajes cambiarían.
 
 ![Porcentaje que consideró desertar por etapa (Bokeh)](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/08_bokeh_desercion_por_etapa.png)
 
-**9. Satisfacción por etapa y sexo (PyGWalker).** Para cada etapa muestra el promedio de hombres y mujeres. En la etapa inicial los hombres tienen 3,96 y las mujeres 3,86; en la intermedia, 3,79 y 3,77; en la final, 3,75 y 3,72.
+**9. Satisfacción por etapa y sexo (PyGWalker).** Para cada etapa muestra el promedio de hombres y mujeres. Según el resumen del notebook, en la etapa inicial los hombres tienen 3,96 y las mujeres 3,86; en la intermedia, 3,79 y 3,77; en la final, 3,75 y 3,72.
 
-La caída por etapa se da igual en hombres y en mujeres, así que no la explica el sexo. La única diferencia que se nota está en la etapa inicial, donde los hombres empiezan una décima más arriba; desde la etapa intermedia los dos grupos quedan prácticamente iguales.
+La satisfacción baja con la etapa igual en hombres y en mujeres, así que la caída no se explica por el sexo. La única diferencia visible está en la etapa inicial, donde los hombres empiezan una décima más arriba; desde la etapa intermedia los dos grupos quedan prácticamente iguales.
 
 ![PyGWalker: satisfacción por etapa y sexo](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/09_PyGWalker_grafico1.png)
 
-**10. Proporción que pensó en desertar, por área (PyGWalker).** Cada barra es un área llevada al 100 %; la parte verde son los que sí pensaron en desertar. Ciencias Biológicas y Agrarias tiene 31,9 % (90 de 282), Ciencias Sociales y Humanidades 24,1 %, Ingenierías y Arquitectura 23,4 %, Ciencias de la Salud 18,9 % y Ciencias Económicas y Empresariales 18,4 %.
+**10. Proporción que pensó en desertar, por área (PyGWalker).** Cada barra es un área llevada al 100 %, solo con los estudiantes que respondieron la pregunta; la parte verde son los que sí pensaron en desertar. En Ciencias Biológicas y Agrarias la parte verde llega a cerca de un tercio; en Ciencias de la Salud y en Ciencias Económicas y Empresariales es la más corta, por debajo del 20 %.
 
-El orden se parece al de la satisfacción: el área menos satisfecha (Biológicas y Agrarias) es la que más pensó en desertar, y la más satisfecha (Económicas y Empresariales), la que menos. Pero en Biológicas y Agrarias solo respondió la pregunta un tercio de los estudiantes, frente a la mitad o más en las demás áreas, por lo que su 31,9 % es la cifra menos segura del gráfico.
+El orden se parece al de la satisfacción del gráfico 7: el área menos satisfecha, Ciencias Biológicas y Agrarias, es la que más pensó en desertar, y la más satisfecha, Ciencias Económicas y Empresariales, de las que menos. Esto refuerza lo que muestra el gráfico 5 a nivel de estudiante: menos satisfacción y más intención de desertar suelen ir juntas.
 
 ![PyGWalker: deserción por área](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/10_PyGWalker_grafico2.png)
 
-**11. Mapa de calor por área y etapa (PyGWalker).** Cada casilla es la satisfacción promedio de un área en una etapa; amarillo es más alto y morado más bajo. El valor más alto es la etapa final de Ciencias Económicas y Empresariales (4,04, con 107 estudiantes) y el más bajo, la etapa final de Ciencias Sociales y Humanidades (3,61, con 442).
+**11. Mapa de calor por área y etapa (PyGWalker).** Cada casilla es la satisfacción promedio de un área en una etapa; según la escala, amarillo es cerca de 4,0 y morado oscuro cerca de 3,6. La columna de la etapa inicial es naranja en cuatro de las cinco áreas, y la casilla más oscura es la etapa final de Ciencias Sociales y Humanidades.
 
-Este gráfico permite ver dónde ocurre la caída por etapa del gráfico 4. Entre la etapa inicial y la final, Ciencias Sociales y Humanidades baja 0,28 puntos, Ingenierías y Arquitectura 0,20 y Ciencias de la Salud 0,16, mientras que Ciencias Biológicas y Agrarias casi no cambia y Ciencias Económicas y Empresariales sube. La caída general la explican sobre todo tres áreas, y la que más pierde es Ciencias Sociales y Humanidades.
+Este gráfico muestra dónde se produce la caída por etapa del gráfico 4. En la mayoría de áreas la etapa inicial es la más satisfecha y los colores se oscurecen hacia la final; la caída más fuerte está en Ciencias Sociales y Humanidades. La excepción es Ciencias Económicas y Empresariales, donde la etapa final es la casilla más clara del gráfico. La caída, entonces, no ocurre igual en todas las áreas.
 
 ![PyGWalker: mapa de calor área y etapa](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/11_PyGWalker_grafico3.png)
 
-**12. Satisfacción con las prácticas preprofesionales por área (PyGWalker).** Muestra el promedio de la dimensión de prácticas, solo entre los 1 866 estudiantes que las están haciendo. Ciencias de la Salud tiene 4,10 (877 estudiantes), Ciencias Biológicas y Agrarias 3,96 (177), Ciencias Económicas y Empresariales 3,96 (84), Ciencias Sociales y Humanidades 3,94 (531) e Ingenierías y Arquitectura 3,91 (197).
+**12. Satisfacción con las prácticas preprofesionales por área (PyGWalker).** Muestra el promedio de la dimensión de prácticas, solo entre los 1 866 estudiantes que las están haciendo. Todas las barras quedan cerca de 4 y la de Ciencias de la Salud es la única que pasa claramente esa línea.
 
-Las prácticas tienen un promedio de 4,01, más alto que cualquiera de las otras dimensiones, y entre áreas las diferencias son pequeñas. Ciencias de la Salud reúne casi la mitad de los practicantes y es donde mejor se califican. En Ingenierías y Arquitectura solo el 7 % de los estudiantes hace prácticas, así que su promedio representa a un grupo pequeño.
+Las prácticas tienen un promedio general de 4,01, más alto que cualquiera de las otras dimensiones, y casi no cambian entre áreas. Los estudiantes que ya están en contacto con el trabajo real están conformes con esa experiencia, en cualquier área.
 
 ![PyGWalker: prácticas por área](https://raw.githubusercontent.com/RodrigoSantillana/Trabajo-Academico-Final/main/img/12_PyGWalker_grafico4.png)
 
@@ -281,9 +281,9 @@ Las prácticas tienen un promedio de 4,01, más alto que cualquiera de las otras
 
 1. **La satisfacción general es media-alta.** El promedio global es 3,83 sobre 5 y el 86,7 % de los estudiantes tiene satisfacción media o alta. Los 1 163 estudiantes con satisfacción baja (13,3 %) son el grupo al que más convendría hacer seguimiento.
 2. **Lo académico se valora mejor que los servicios.** Las dimensiones mejor calificadas son el plan de estudios (3,97) y los docentes (3,95). Las más bajas son los procesos académicos (3,54), el comedor (3,58) y el bienestar universitario (3,73), y se repiten como las más bajas en las cinco áreas. Por eso, las mejoras en estos servicios tendrían que plantearse para toda la universidad y no por área.
-3. **Los estudiantes de etapas avanzadas están menos satisfechos.** El promedio pasa de 3,91 en la etapa inicial a 3,73 en la final, y el porcentaje que pensó en desertar sube de 19,8 % a cerca de 24 %. Como la encuesta es de un solo semestre, estamos comparando grupos distintos de estudiantes; no sabemos si un mismo estudiante pierde satisfacción con los años.
-4. **Quienes pensaron en desertar están menos satisfechos con todo.** De los que respondieron, el 22,2 % pensó en dejar la carrera, y su satisfacción global es 3,43 frente a 3,92 del resto. Las diferencias más grandes están en procesos académicos y tutoría, dos servicios que la universidad maneja directamente. Esto muestra que las dos cosas van juntas, pero no que una cause la otra.
-5. **Entre áreas hay poca diferencia.** Los promedios van de 3,73 a 3,92. Ciencias Biológicas y Agrarias tiene la satisfacción más baja y el mayor porcentaje de estudiantes que pensaron en desertar, pero también es el área donde menos respondieron esa pregunta.
+3. **Los estudiantes de etapas avanzadas están menos satisfechos.** El porcentaje con satisfacción baja pasa de 10,0 % en la etapa inicial a 17,0 % en la final, y el porcentaje que pensó en desertar sube de 19,8 % a cerca de 24 %. La caída se da igual en hombres y mujeres, pero no en todas las áreas: es más fuerte en Ciencias Sociales y Humanidades y no aparece en Ciencias Económicas y Empresariales. Como la encuesta es de un solo semestre, estamos comparando grupos distintos de estudiantes; no sabemos si un mismo estudiante pierde satisfacción con los años.
+4. **Quienes pensaron en desertar están menos satisfechos con todo.** De los que respondieron, el 22,2 % (1 114 de 5 012) pensó en dejar la carrera, y este grupo califica más bajo las 11 dimensiones. Las diferencias más grandes están en procesos académicos y tutoría, dos servicios que la universidad maneja directamente. Esto muestra que las dos cosas van juntas, pero no que una cause la otra.
+5. **Entre áreas hay poca diferencia.** Los promedios van de 3,73 a 3,92. Ciencias Biológicas y Agrarias tiene la satisfacción más baja en casi todas las dimensiones y la mayor proporción de estudiantes que pensaron en desertar.
 
 **Sobre las herramientas**
 
@@ -292,7 +292,7 @@ Las prácticas tienen un promedio de 4,01, más alto que cualquiera de las otras
 
 **Limitaciones**
 
-8. La pregunta sobre deserción tiene 42,8 % de vacíos, y la proporción de quienes respondieron cambia por etapa (de 49 % a 71 %) y por área (de 34 % a 68 %). Los porcentajes de deserción solo hablan de quienes respondieron. Para anonimizar agrupamos las preguntas en dimensiones y los programas en áreas, y eso no permite analizar preguntas o carreras específicas. Además, el análisis es descriptivo: no aplicamos pruebas estadísticas para saber si las diferencias entre grupos son significativas.
+8. La pregunta sobre deserción no la respondieron 3 744 estudiantes (42,8 %), así que los porcentajes de deserción solo hablan de quienes respondieron. Para anonimizar agrupamos las preguntas en dimensiones y los programas en áreas, y eso no permite analizar preguntas o carreras específicas. Además, el análisis es descriptivo: no aplicamos pruebas estadísticas para saber si las diferencias entre grupos son significativas.
 
 **Trabajo futuro**
 
